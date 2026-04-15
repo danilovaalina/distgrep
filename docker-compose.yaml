@@ -1,0 +1,32 @@
+services:
+  # Первый сервер-обработчик
+  worker1:
+    build: .
+    volumes:
+      - ./test_data:/logs # Монтируем локальную папку в /logs внутри контейнера
+    command: ["-mode", "worker", "-addr", ":50051"]
+    ports:
+      - "50051:50051"
+
+  # Второй сервер-обработчик
+  worker2:
+    build: .
+    volumes:
+      - ./test_data:/logs
+    command: ["-mode", "worker", "-addr", ":50051"]
+    ports:
+      - "50052:50051"
+  # Координатор (Мастер), который запускает поиск и сразу завершается
+  master:
+    build: .
+    depends_on:
+      - worker1
+      - worker2
+    volumes:
+      - ./test_data:/logs
+    # Мастер опрашивает воркеров по их именам в сети Docker.
+    # ВАЖНО: мы просим каждого воркера искать в СВОЕМ файле.
+    # Но так как в grep мы передаем ОДИН путь, воркеры будут искать файл с этим именем у себя.
+    command: ["-nodes", "worker1:50051,worker2:50051",
+              "${PATTERN:-ERROR}",
+              "/logs/${SEARCH_FILE:-app.log}"]

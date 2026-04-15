@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package mygrep;
+
+// Генерируем Go-пакет
+option go_package = "./proto";
+
+// Сервис, который будет работать на каждом воркере
+service GrepService {
+  // Метод Search возвращает поток строк (stream),
+  // чтобы мастер мог начать выводить результат сразу, не дожидаясь конца поиска
+  rpc Search(GrepRequest) returns (stream GrepResponse);
+}
+
+// Запрос от Мастера к Воркеру (аналог твоего Options)
+message GrepRequest {
+  string pattern = 1;
+  bool ignore_case = 2;
+  bool invert = 3;
+  bool fixed = 4;
+  bool line_num = 5;
+  int32 after = 6;
+  int32 before = 7;
+  bool count_only = 8;
+  // Filename здесь может быть путем к локальному файлу на стороне воркера
+  string filename = 9;
+}
+
+// Ответ от Воркера к Мастеру
+message GrepResponse {
+  string line = 1;       // Совпавшая строка (или строка контекста)
+  int64 line_number = 2; // Номер строки (если запрошен)
+  bool is_match = 3;     // Является ли строка совпадением или это контекст (для раскраски)
+  int64 total_count = 4; // Используется только если включен флаг -c
+}
